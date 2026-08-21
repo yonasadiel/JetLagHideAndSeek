@@ -153,9 +153,11 @@ export const localPlaceData = atom<LocalPlaceData>({
     points: {},
     boundaries: {},
 });
+// The storage key is versioned: bumping it drops any value persisted under the
+// old key so that returning users pick up the new `true` default too.
 export const useLocalPlaceData = persistentAtom<boolean>(
-    "useLocalPlaceData",
-    false,
+    "useLocalPlaceDataV2",
+    true,
     {
         encode: JSON.stringify,
         decode: JSON.parse,
