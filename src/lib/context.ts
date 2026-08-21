@@ -6,6 +6,7 @@ import { atom, computed, onSet } from "nanostores";
 import type {
     AdditionalMapGeoLocations,
     CustomStation,
+    LocalPlaceData,
     OpenStreetMap,
     StationCircle,
 } from "@/maps/api";
@@ -23,20 +24,20 @@ export const mapGeoLocation = persistentAtom<OpenStreetMap>(
     "mapGeoLocation",
     {
         geometry: {
-            coordinates: [36.5748441, 139.2394179],
+            coordinates: [1.2899175, 103.8519072],
             type: "Point",
         },
         type: "Feature",
         properties: {
             osm_type: "R",
-            osm_id: 382313,
-            extent: [45.7112046, 122.7141754, 20.2145811, 154.205541],
-            country: "Japan",
+            osm_id: 17140517,
+            extent: [1.4787511, 103.5655797, 1.1303611, 104.1290145],
+            country: "Singapore",
             osm_key: "place",
-            countrycode: "JP",
-            osm_value: "country",
-            name: "Japan",
-            type: "country",
+            countrycode: "SG",
+            osm_value: "city",
+            name: "Singapore",
+            type: "city",
         },
     },
     {
@@ -140,6 +141,23 @@ export const useCustomStations = persistentAtom<boolean>(
 export const customStations = persistentAtom<CustomStation[]>(
     "customStations",
     [],
+    {
+        encode: JSON.stringify,
+        decode: JSON.parse,
+    },
+);
+// In-memory only: the bundled dataset can be multiple MB, which would blow the
+// localStorage quota. It is (re)loaded from the bundled file on demand whenever
+// `useLocalPlaceData` is enabled.
+export const localPlaceData = atom<LocalPlaceData>({
+    points: {},
+    boundaries: {},
+});
+// The storage key is versioned: bumping it drops any value persisted under the
+// old key so that returning users pick up the new `true` default too.
+export const useLocalPlaceData = persistentAtom<boolean>(
+    "useLocalPlaceDataV2",
+    true,
     {
         encode: JSON.stringify,
         decode: JSON.parse,
@@ -267,6 +285,7 @@ export const hidingZone = computed(
         displayHidingZonesOptions,
         useCustomStations,
         customStations,
+        useLocalPlaceData,
         includeDefaultStations,
         customPresets,
         permanentOverlay,
@@ -282,6 +301,7 @@ export const hidingZone = computed(
         zoneOptions,
         useCustom,
         $customStations,
+        $useLocalPlaceData,
         includeDefault,
         presets,
         $permanentOverlay,
@@ -296,6 +316,7 @@ export const hidingZone = computed(
                 zoneOptions: zoneOptions,
                 useCustomStations: useCustom,
                 customStations: $customStations,
+                useLocalPlaceData: $useLocalPlaceData,
                 includeDefaultStations: includeDefault,
                 presets: structuredClone(presets),
                 permanentOverlay: $permanentOverlay,
@@ -313,6 +334,7 @@ export const hidingZone = computed(
                 zoneOptions: zoneOptions,
                 useCustomStations: useCustom,
                 customStations: $customStations,
+                useLocalPlaceData: $useLocalPlaceData,
                 includeDefaultStations: includeDefault,
                 presets: structuredClone(presets),
                 permanentOverlay: $permanentOverlay,

@@ -16,6 +16,7 @@ import {
     findAdminBoundary,
     findPlacesInZone,
     findPlacesSpecificInZone,
+    localDataSignature,
     LOCATION_FIRST_TAG,
     nearestToQuestion,
     prettifyLocation,
@@ -43,7 +44,7 @@ export const findAdminZoneInfo = _.memoize(
     async (
         lat: number,
         lng: number,
-        adminLevel: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10,
+        adminLevel: 1 | 2 | 3,
     ): Promise<AdminZoneInfo | null> => {
         const boundary = await findAdminBoundary(lat, lng, adminLevel);
 
@@ -59,7 +60,7 @@ export const findAdminZoneInfo = _.memoize(
         return { name, boundary };
     },
     (lat, lng, adminLevel) =>
-        `${lat.toFixed(6)},${lng.toFixed(6)},${adminLevel}`,
+        `${lat.toFixed(6)},${lng.toFixed(6)},${adminLevel},${localDataSignature()}`,
 );
 
 const highSpeedBase = _.memoize(
@@ -130,7 +131,7 @@ export const determineMeasuringBoundary = async (
             return [highSpeedBase(features)];
         }
         case "admin-measure": {
-            const adminLevel = (question as any).cat?.adminLevel ?? 4;
+            const adminLevel = (question as any).cat?.adminLevel ?? 2;
             const zoneInfo = await findAdminZoneInfo(
                 question.lat,
                 question.lng,
@@ -199,6 +200,11 @@ export const determineMeasuringBoundary = async (
                                 await findPlacesInZone(
                                     '["aeroway"="aerodrome"]["iata"]', // Only commercial airports have IATA codes,
                                     "Finding airports...",
+                                    "nwr",
+                                    "center",
+                                    [],
+                                    0,
+                                    "airport",
                                 )
                             ).elements,
                             (feature: any) => feature.tags.iata,
@@ -219,6 +225,11 @@ export const determineMeasuringBoundary = async (
                             await findPlacesInZone(
                                 '[place=city]["population"~"^[1-9]+[0-9]{6}$"]', // The regex is faster than (if:number(t["population"])>1000000)
                                 "Finding cities...",
+                                "nwr",
+                                "center",
+                                [],
+                                0,
+                                "major-city",
                             )
                         ).elements.map((x: any) =>
                             turf.point([
@@ -249,6 +260,7 @@ export const determineMeasuringBoundary = async (
                 "center",
                 [],
                 60,
+                location,
             );
 
             if (data.remark && data.remark.startsWith("runtime error")) {
@@ -328,6 +340,7 @@ const bufferedDeterminer = _.memoize(
                 : mapGeoLocation.get(),
             geo: (question as any).geo,
             cat: (question as any).cat,
+            localData: localDataSignature(),
         }),
 );
 
